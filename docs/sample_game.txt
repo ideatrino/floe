@@ -1,0 +1,19 @@
+FLOE — sample game (notation: cell = Spread,  *cell = Freeze)
+Board: side-5 (61 cells).  Winner: Red in 28 plies.
+
+ 1. B4 *A2     C4 *B5
+ 2. C5 *D4     D5 *A4
+ 3. D6 *C3     E6 *A3
+ 4. E7 *E5     F6 *E8
+ 5. F7 *F5     G6 *C6
+ 6. B3 *H6     H5 *D7
+ 7. B2 *I4     H4 *A1
+ 8. C2 *G4     H3 *C1
+ 9. D2 *G3     H2 *D1
+10. E2 *I3     G2 *F1
+11. F2 *I1     F3 *B1
+12. G1 *I2     G7 *D3
+13. F8 *I5     E3 *E9
+14. H1 *F4     G5 *E1
+
+Result: Red wins — opponent had no legal Spread on their turn.

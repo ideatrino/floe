@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<!-- FLOE - Copyright (c) 2026 Ideatrino. All Rights Reserved. Proprietary; see /LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>FLOE — play</title>
+<style>
+  :root{
+    --bg:#0a0f17; --panel:#111e29; --panel2:#0e1822; --line:#21384a;
+    --ink:#e8f3f8; --muted:#8aa6b6; --water:#1a3140; --wateredge:#15272f;
+    --waterstroke:#2c4d5e; --frost:#d9edf4; --froststroke:#9ec6d6;
+    --glacier:#4cc2ff; --glacierdk:#1d6fa6; --ember:#ff9a3d; --emberdk:#b85e12;
+    --legal:#aee3ff; --good:#7ee0b8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:
+     radial-gradient(1200px 700px at 70% -10%, #14283400, #060a10 70%),
+     var(--bg); color:var(--ink);
+     font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:1060px;margin:0 auto;padding:22px 18px 60px;}
+  header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  h1{font-size:30px;letter-spacing:.42em;font-weight:800;margin:0;
+     text-transform:uppercase;
+     background:linear-gradient(180deg,#eaf6fb,#9cc6d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{color:var(--muted);font-size:13px;letter-spacing:.06em}
+  .layout{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+  @media(max-width:820px){.layout{grid-template-columns:1fr}}
+  .boardcard{background:linear-gradient(180deg,#0f1c27,#0b151e);border:1px solid var(--line);
+     border-radius:18px;padding:14px;box-shadow:0 24px 60px -30px #000 inset, 0 1px 0 #ffffff08 inset}
+  svg{width:100%;height:auto;display:block;touch-action:manipulation}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+     border-radius:16px;padding:16px;margin-bottom:14px}
+  .turn{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .chip{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 3px #ffffff10}
+  .chip.b{background:var(--glacier)} .chip.r{background:var(--ember)}
+  .who{font-weight:700;font-size:16px}
+  .instr{color:var(--muted);font-size:13.5px;min-height:34px;line-height:1.35}
+  .gauge{height:9px;border-radius:6px;background:#0c1922;border:1px solid var(--line);overflow:hidden;margin:6px 0 4px}
+  .gauge>div{height:100%;background:linear-gradient(90deg,#2b6f8c,#5fc9e6);transition:width .35s ease}
+  .gaugelabel{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  button{font:inherit;font-size:13.5px;color:var(--ink);background:#16293580;border:1px solid var(--line);
+     padding:9px 13px;border-radius:10px;cursor:pointer;transition:.15s}
+  button:hover{background:#1d3a49;border-color:#3a6076}
+  button:focus-visible{outline:2px solid var(--legal);outline-offset:2px}
+  button.primary{background:linear-gradient(180deg,#1f6f93,#155067);border-color:#2c7fa3}
+  button.swap{background:linear-gradient(180deg,#7a3f12,#5e2f0c);border-color:#9a5a1e}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .log{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;
+     color:#bcd3df;max-height:230px;overflow:auto;line-height:1.7}
+  .log .row{display:flex;gap:8px;align-items:center;white-space:pre}
+  .sq{width:9px;height:9px;border-radius:2px;flex:none}
+  .sq.b{background:var(--glacier)} .sq.r{background:var(--ember)} .sq.s{background:var(--good)}
+  .size{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px;margin-top:10px}
+  .size button{padding:5px 10px}
+  .size button[aria-pressed=true]{background:#1f6f93;border-color:#2c7fa3;color:#fff}
+  .banner{position:fixed;inset:0;background:#060a1099;backdrop-filter:blur(3px);display:none;
+     align-items:center;justify-content:center;z-index:9}
+  .banner.show{display:flex}
+  .bcard{background:linear-gradient(180deg,#13242f,#0c161e);border:1px solid var(--line);border-radius:18px;
+     padding:26px 30px;text-align:center;max-width:330px;box-shadow:0 30px 80px -20px #000}
+  .bcard h2{margin:.2em 0 .1em;font-size:22px;letter-spacing:.02em}
+  .bcard p{color:var(--muted);margin:.2em 0 1.1em;font-size:14px}
+  .cell{cursor:pointer}
+  @media(prefers-reduced-motion:no-preference){
+    .pulse{animation:pulse 1.6s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:.35}50%{opacity:.95}}
+  }
+  .foot{color:#5d7488;font-size:11.5px;margin-top:16px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Floe</h1>
+    <span class="tag">two floes spread across freezing water — last one able to grow wins · no luck · no draws</span>
+  </header>
+
+  <div class="layout">
+    <div class="boardcard"><div id="boardhost"></div></div>
+
+    <div>
+      <div class="panel">
+        <div class="turn"><span id="chip" class="chip b"></span><span id="who" class="who">Glacier to move</span></div>
+        <div id="instr" class="instr">Glacier places the first stone — tap any glowing cell.</div>
+        <div class="gauge"><div id="gaugefill" style="width:100%"></div></div>
+        <div class="gaugelabel"><span>open water (only ever drains)</span><span id="gaugenum"></span></div>
+        <div class="btns">
+          <button id="endturn" class="primary">End turn</button>
+          <button id="swap" class="swap" style="display:none">Swap sides</button>
+          <button id="undo">Undo</button>
+          <button id="newgame">New game</button>
+        </div>
+        <div class="size">board:
+          <button data-r="4" aria-pressed="true">side&nbsp;5</button>
+          <button data-r="5" aria-pressed="false">side&nbsp;6</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="gaugelabel" style="margin-bottom:6px"><span>game record</span><span style="font-size:11px">cell = spread · *cell = freeze</span></div>
+        <div id="log" class="log"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">Glacier always moves first; on Ember's very first turn it may <b>Swap</b> to steal the opening — this is what keeps the game fair. You lose the moment it's your turn and no cell next to your floe is open.</div>
+</div>
+
+<div id="banner" class="banner">
+  <div class="bcard">
+    <div id="bchip" class="chip b" style="margin:0 auto 8px"></div>
+    <h2 id="btitle">—</h2>
+    <p id="bsub">—</p>
+    <button class="primary" onclick="document.getElementById('banner').classList.remove('show');newGame(R)">Play again</button>
+  </div>
+</div>
+
+<script>
+const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const SIZE=34;
+let R=4, state={}, toMove='B', phase='spread', redMaySwap=true, gameOver=false;
+let cells=[], NB={}, LABEL={}, PIX={}, vb=[0,0,0,0];
+let log=[], undoStack=[], lastMove=null;
+
+const K=(q,r)=>q+","+r;
+const oppOf=p=>p==='B'?'R':'B';
+const NAME={B:'Glacier',R:'Ember'};
+
+function buildBoard(r){
+  R=r; cells=[]; NB={}; LABEL={}; PIX={};
+  for(let q=-R;q<=R;q++)for(let s=-R;s<=R;s++){const rr=-q-s;if(Math.abs(rr)<=R)cells.push([q,s]);}
+  const set=new Set(cells.map(c=>K(c[0],c[1])));
+  for(const [q,s] of cells){NB[K(q,s)]=DIRS.map(d=>[q+d[0],s+d[1]]).filter(n=>set.has(K(n[0],n[1])));}
+  // labels: columns by q -> letters; within column by r asc -> 1..n
+  const qs=[...new Set(cells.map(c=>c[0]))].sort((a,b)=>a-b);
+  qs.forEach((q,i)=>{const letter=String.fromCharCode(65+i);
+    const col=cells.filter(c=>c[0]===q).sort((a,b)=>a[1]-b[1]);
+    col.forEach((c,j)=>LABEL[K(c[0],c[1])]=letter+(j+1));});
+  // pixels (flat-top)
+  let xs=[],ys=[];
+  for(const [q,s] of cells){const x=SIZE*1.5*q, y=SIZE*Math.sqrt(3)*(s+q/2); PIX[K(q,s)]=[x,y]; xs.push(x);ys.push(y);}
+  const pad=SIZE*1.1;
+  const minx=Math.min(...xs)-pad,maxx=Math.max(...xs)+pad,miny=Math.min(...ys)-pad,maxy=Math.max(...ys)+pad;
+  vb=[minx,miny,maxx-minx,maxy-miny];
+}
+
+function stonesOf(p){return cells.filter(c=>state[K(c[0],c[1])]===p);}
+function empties(){return cells.filter(c=>state[K(c[0],c[1])]==='E');}
+function legalSpreads(p){
+  const st=stonesOf(p);
+  if(st.length===0) return empties();
+  const out=new Set();
+  for(const c of st)for(const n of NB[K(c[0],c[1])]) if(state[K(n[0],n[1])]==='E') out.add(K(n[0],n[1]));
+  return [...out].map(k=>k.split(',').map(Number));
+}
+function corners(cx,cy){let p=[];for(let i=0;i<6;i++){const a=Math.PI/180*60*i;p.push((cx+SIZE*Math.cos(a)).toFixed(1)+","+(cy+SIZE*Math.sin(a)).toFixed(1));}return p.join(" ");}
+
+function snapshot(){return {state:{...state},toMove,phase,redMaySwap,gameOver,logLen:log.length,lastMove};}
+function restore(s){state={...s.state};toMove=s.toMove;phase=s.phase;redMaySwap=s.redMaySwap;gameOver=s.gameOver;lastMove=s.lastMove;log.length=s.logLen;}
+
+function newGame(r){
+  buildBoard(r);
+  state={}; cells.forEach(c=>state[K(c[0],c[1])]='E');
+  toMove='B'; phase='spread'; redMaySwap=true; gameOver=false; log=[]; lastMove=null; undoStack=[];
+  startTurn(true);
+}
+function startTurn(first){
+  undoStack.push(snapshot());
+  if(!first){ // win check: player to move with no legal spread loses
+    if(legalSpreads(toMove).length===0){ endGame(oppOf(toMove)); return; }
+  }
+  render();
+}
+function endTurn(){
+  toMove=oppOf(toMove); phase='spread';
+  startTurn(false);
+}
+function endGame(winner){
+  gameOver=true; render();
+  const loser=oppOf(winner);
+  document.getElementById('bchip').className='chip '+winner.toLowerCase();
+  document.getElementById('btitle').textContent=NAME[winner]+' wins';
+  document.getElementById('bsub').textContent=NAME[loser]+' is locked in — no open water beside its floe.';
+  document.getElementById('banner').classList.add('show');
+}
+
+function onCell(q,s){
+  if(gameOver) return;
+  const k=K(q,s);
+  if(phase==='spread'){
+    if(!legalSpreads(toMove).some(c=>c[0]===q&&c[1]===s)) return; // illegal
+    state[k]=toMove; lastMove={spread:k,freeze:null};
+    if(toMove==='R') redMaySwap=false;
+    phase='freeze';
+    if(empties().length===0){ commitLog(); endTurn(); return; }
+    render();
+  } else { // freeze
+    if(state[k]!=='E') return;
+    state[k]='F'; lastMove.freeze=k;
+    commitLog(); endTurn();
+  }
+}
+function skipFreeze(){
+  if(gameOver||phase!=='freeze') return;
+  commitLog(); endTurn();
+}
+function commitLog(){
+  const sp=LABEL[lastMove.spread];
+  const fr=lastMove.freeze?(' *'+LABEL[lastMove.freeze]):'';
+  log.push({p:toMove,txt:sp+fr});
+}
+function doSwap(){
+  if(!(toMove==='R'&&redMaySwap&&phase==='spread'&&stonesOf('R').length===0)) return;
+  for(const k in state){ if(state[k]==='B') state[k]='R'; } // recolor opening to Ember
+  redMaySwap=false; toMove='B'; phase='spread';
+  log.push({p:'S',txt:'Ember swapped — took the opening'});
+  startTurn(false);
+}
+function undo(){
+  if(undoStack.length>=2){ undoStack.pop(); restore(undoStack[undoStack.length-1]);
+    document.getElementById('banner').classList.remove('show'); render(); }
+}
+
+function render(){
+  const me=toMove, legal=new Set();
+  if(!gameOver){
+    if(phase==='spread') legalSpreads(me).forEach(c=>legal.add(K(c[0],c[1])));
+    else empties().forEach(c=>legal.add(K(c[0],c[1])));
+  }
+  let svg=`<svg viewBox="${vb.join(' ')}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Floe board">`;
+  for(const [q,s] of cells){
+    const k=K(q,s),[x,y]=PIX[k],v=state[k];
+    const edge=Math.max(Math.abs(q),Math.abs(s),Math.abs(-q-s))===R;
+    let fill = v==='B'?'var(--glacier)': v==='R'?'var(--ember)': v==='F'?'var(--frost)': (edge?'var(--wateredge)':'var(--water)');
+    let stroke = v==='B'?'var(--glacierdk)': v==='R'?'var(--emberdk)': v==='F'?'var(--froststroke)':'var(--waterstroke)';
+    svg+=`<polygon class="cell" points="${corners(x,y)}" fill="${fill}" stroke="${stroke}" stroke-width="1.6" data-q="${q}" data-s="${s}"/>`;
+    if(legal.has(k)){
+      const col = phase==='spread' ? (me==='B'?'var(--glacier)':'var(--ember)') : 'var(--legal)';
+      const dash = phase==='spread' ? '' : 'stroke-dasharray="3 4"';
+      svg+=`<polygon class="pulse" points="${corners(x,y*1)}" fill="none" stroke="${col}" stroke-width="2.4" ${dash} pointer-events="none" transform="translate(${x*0},${0})"/>`;
+      svg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${col}" pointer-events="none" class="pulse"/>`;
+    }
+    if(lastMove&&(k===lastMove.spread)){
+      svg+=`<polygon points="${corners(x,y)}" fill="none" stroke="#ffffff" stroke-width="1.4" opacity=".6" pointer-events="none"/>`;
+    }
+  }
+  svg+=`</svg>`;
+  const host=document.getElementById('boardhost'); host.innerHTML=svg;
+  host.querySelectorAll('polygon.cell').forEach(el=>el.addEventListener('click',()=>onCell(+el.dataset.q,+el.dataset.s)));
+
+  // side panel
+  document.getElementById('chip').className='chip '+me.toLowerCase();
+  document.getElementById('who').textContent = gameOver? 'Game over' : NAME[me]+' to '+(phase==='spread'?'spread':'freeze');
+  const instr=document.getElementById('instr');
+  if(gameOver){instr.textContent='Tap New game to play again.';}
+  else if(phase==='spread'){
+    const first = stonesOf(me).length===0;
+    instr.textContent = NAME[me]+(first?' places its first stone — tap any glowing cell (anywhere).':' — tap a glowing cell next to your floe to spread.');
+  } else {
+    instr.textContent = 'Optional: tap any open cell to freeze it forever, or press End turn to skip.';
+  }
+  // gauge
+  const tot=cells.length, e=empties().length;
+  document.getElementById('gaugefill').style.width=(100*e/tot)+'%';
+  document.getElementById('gaugenum').textContent=e+' / '+tot;
+  // buttons
+  const swapBtn=document.getElementById('swap');
+  swapBtn.style.display = (!gameOver&&toMove==='R'&&redMaySwap&&phase==='spread'&&stonesOf('R').length===0)?'inline-block':'none';
+  document.getElementById('endturn').disabled = gameOver || phase!=='freeze';
+  document.getElementById('endturn').textContent = phase==='freeze'?'End turn (skip freeze)':'End turn';
+  document.getElementById('undo').disabled = undoStack.length<2;
+  // log
+  const lg=document.getElementById('log');
+  lg.innerHTML = log.map((m,i)=>{
+    if(m.p==='S') return `<div class="row"><span class="sq s"></span>${m.txt}</div>`;
+    const n=String(i+1).padStart(2,' ');
+    return `<div class="row"><span class="sq ${m.p.toLowerCase()}"></span>${n}. ${m.txt}</div>`;
+  }).join('') || '<div style="color:#5d7488">No moves yet.</div>';
+  lg.scrollTop=lg.scrollHeight;
+}
+
+document.getElementById('endturn').onclick=skipFreeze;
+document.getElementById('swap').onclick=doSwap;
+document.getElementById('undo').onclick=undo;
+document.getElementById('newgame').onclick=()=>{document.getElementById('banner').classList.remove('show');newGame(R);};
+document.querySelectorAll('.size button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.size button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true');
+  document.getElementById('banner').classList.remove('show');
+  newGame(+b.dataset.r);
+});
+
+newGame(4);
+</script>
+</body>
+</html>
